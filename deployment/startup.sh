@@ -233,6 +233,17 @@ case "$NAV2" in
 esac
 [ "$NAV2" = true ] && [ "$MODE" != autonomy ] && log "WARNING: nav2: true only applies to mode: autonomy; ignored in $MODE"
 
+# Nav2 costmap scan inputs (master_launch.py nav2_sources:=, with nav2 only). Missing = auto.
+NAV2_SOURCES=""
+[ -f "$CONFIG" ] && NAV2_SOURCES=$(run_logged cfg_get nav2_sources)
+case "$NAV2_SOURCES" in
+  auto|fused|separate|lidar|none) ;;
+  "") NAV2_SOURCES=auto ;;
+  *) log "WARNING: nav2_sources must be auto, fused, separate, lidar or none, got '$NAV2_SOURCES'; using auto"
+     NAV2_SOURCES=auto ;;
+esac
+[ "$NAV2" = true ] && [ "$NAV2_SOURCES" = none ] && log "nav2_sources: none: Nav2 reads no lidar/camera scans, no obstacle avoidance"
+
 # RPLidar C1 driver + watchdog (master_launch.py lidar:=, every mode except sim). Missing = true.
 LIDAR=""
 [ -f "$CONFIG" ] && LIDAR=$(run_logged cfg_get lidar)
@@ -306,8 +317,9 @@ log "source $WS/install/setup.bash exit=$?"
 run_logged command -v ros2
 stage "ROS launch"
 announce booting launching
-log "launching my_bringup master_launch.py mode:=$MODE sim:=$SIM nav2:=$NAV2 lidar:=$LIDAR realsense:=$REALSENSE obstacle_guard:=$OBSTACLE_GUARD robot_id:=$ROBOT_ID api_url:=$API_URL"
+log "launching my_bringup master_launch.py mode:=$MODE sim:=$SIM nav2:=$NAV2 nav2_sources:=$NAV2_SOURCES lidar:=$LIDAR realsense:=$REALSENSE obstacle_guard:=$OBSTACLE_GUARD robot_id:=$ROBOT_ID api_url:=$API_URL"
 log "handing off to ros2 after ${SECONDS}s; launch stdout/stderr continue in this log"
-exec ros2 launch my_bringup master_launch.py "mode:=$MODE" "sim:=$SIM" "nav2:=$NAV2" "lidar:=$LIDAR" \
+exec ros2 launch my_bringup master_launch.py "mode:=$MODE" "sim:=$SIM" "nav2:=$NAV2" \
+  "nav2_sources:=$NAV2_SOURCES" "lidar:=$LIDAR" \
   "realsense:=$REALSENSE" "obstacle_guard:=$OBSTACLE_GUARD" "robot_id:=$ROBOT_ID" \
   ${API_URL:+"api_url:=$API_URL"}

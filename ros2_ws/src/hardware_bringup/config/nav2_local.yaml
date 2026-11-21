@@ -4,7 +4,8 @@
 # inside planner_server any other way):
 #   map:=        -> map_server.yaml_filename
 #   sources:=    -> obstacle_layer.observation_sources and each source's
-#                   marking/clearing (fused | separate | lidar, see below)
+#                   marking/clearing (fused | separate | lidar, see below);
+#                   none drops obstacle_layer from plugins (boundary map only)
 #   scan_topic:= -> obstacle_layer.lidar.topic
 #   sim:=true    -> use_sim_time on every node, lidar on /scan, sources lidar
 # Edit values here; edit the source wiring in the launch file.
@@ -163,6 +164,7 @@ global_costmap:
         #   fused    : fused marks; lidar and camera only clear (default on the robot)
         #   separate : lidar and camera both mark and clear
         #   lidar    : lidar marks and clears (default with sim:=true, on /scan)
+        #   none     : obstacle_layer removed from plugins (no scans read)
         observation_sources: fused lidar camera
         # expected_update_rate is the longest gap (s) between a source's messages
         # before the costmap reports itself not current; planner_server then

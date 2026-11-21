@@ -21,6 +21,16 @@ sim: false
 # goals on /goal_pose or /nav/goal_node. Needs the apt Nav2 packages (deployment/install_deps.sh).
 nav2: false
 
+# With nav2: true, which scans Nav2's costmap reads (master_launch.py nav2_sources:=):
+#   auto     - fused on the robot, lidar in the sim
+#   fused    - lidar + depth camera merged by scan_fusion (/scan_fused)
+#   separate - lidar and depth camera each mark and clear
+#   lidar    - lidar only
+#   none     - no scans: Nav2 plans smooth paths on the boundary map but sees no obstacles.
+#              Testing navigation before obstacle avoidance. The sensors below still run unless
+#              switched off, and obstacle_guard still needs one of them publishing.
+nav2_sources: auto
+
 # RPLidar C1 driver (/scan, /scan_filtered) + hot-plug watchdog, every mode except sim. false =
 # skip it (e.g. no lidar plugged in, or mode: autonomy without nav2/obstacle_guard needing it).
 # autonomy mode: obstacle_guard still locks driving if neither this nor the depth camera

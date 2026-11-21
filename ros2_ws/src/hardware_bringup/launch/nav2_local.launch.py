@@ -6,6 +6,8 @@ Nav2 local planning: costmap + planner_server + local_planner (TDM-21, TDM-24).
     # lidar + camera, both mark/clear
     ros2 launch hardware_bringup nav2_local.launch.py sources:=separate
     ros2 launch hardware_bringup nav2_local.launch.py sources:=lidar scan_topic:=/scan
+    # no scans: plan and drive on the boundary map alone (no obstacle avoidance)
+    ros2 launch hardware_bringup nav2_local.launch.py sources:=none drive:=true
     # sim time, lidar on /scan; with drive:=true also drive the sim
     ros2 launch hardware_bringup nav2_local.launch.py sim:=true
     ros2 launch hardware_bringup nav2_local.launch.py sim:=true drive:=true
@@ -31,6 +33,10 @@ sources:=
             contract: obstacle endpoints only, NaN for missing). Default on the robot.
   separate  /scan_filtered and /camera/scan both mark and clear.
   lidar     one LaserScan (scan_topic) marks and clears. Default with sim:=true (/scan).
+  none      no scans: the costmap is the boundary map + inflation only (no obstacle_layer), so
+            Nav2 plans around the map's walls but never sees an obstacle. For testing path
+            planning and following before obstacle avoidance; the lidar and camera drivers may
+            still run (master_launch lidar:= / realsense:=), Nav2 just does not read them.
 
 A missing sensor (TDM-52, the user's rule): with one of lidar / camera missing the robot keeps
 planning and driving on the other; with both missing it stops. The costmap is "current" (and
@@ -43,6 +49,9 @@ so only one source per mode keeps it ("gates"):
             Both missing is caught by local_planner, which watches every source topic
             (scan_topics) and stops when none of them publishes.
   lidar     the lidar gates: it is the only sensor this mode uses.
+  none      nothing gates and local_planner watches no scan topics: a missing sensor never stops
+            planning. obstacle_guard (robot) is separate and still needs one live scan unless it
+            is switched off.
 local_planner gets the source topics as scan_topics and logs the silent ones with every planning
 failure. On the robot hardware_bringup obstacle_guard also stops the robot through twist_mux
 when both sensors are silent, whatever sends the goals.
@@ -84,6 +93,7 @@ SOURCE_MODES = {
               'camera': (False, True, False)},
     'separate': {'lidar': (True, True, False), 'camera': (True, True, False)},
     'lidar': {'lidar': (True, True, True)},
+    'none': {},     # no obstacle_layer at all: boundary map + inflation
 }
 STANDALONE_COSTMAP = 'global_costmap/global_costmap'
 MANAGER = 'lifecycle_manager_nav2_local'
@@ -159,16 +169,21 @@ def patch_params(params, *, map_yaml, sources, scan_topic='', sim=False, planner
 
     params['map_server']['ros__parameters']['yaml_filename'] = map_yaml
 
-    obstacle = params['global_costmap']['global_costmap']['ros__parameters']['obstacle_layer']
-    obstacle['observation_sources'] = ' '.join(modes)
-    for name, (marking, clearing, gates) in modes.items():
-        obstacle[name]['marking'] = marking
-        obstacle[name]['clearing'] = clearing
-        if not gates:
-            obstacle[name]['expected_update_rate'] = 0.0
-    lidar_topic = scan_topic or ('/scan' if sim else '')
-    if lidar_topic:
-        obstacle['lidar']['topic'] = lidar_topic
+    costmap = params['global_costmap']['global_costmap']['ros__parameters']
+    if not modes:
+        costmap['plugins'] = [p for p in costmap['plugins'] if p != 'obstacle_layer']
+        del costmap['obstacle_layer']
+    else:
+        obstacle = costmap['obstacle_layer']
+        obstacle['observation_sources'] = ' '.join(modes)
+        for name, (marking, clearing, gates) in modes.items():
+            obstacle[name]['marking'] = marking
+            obstacle[name]['clearing'] = clearing
+            if not gates:
+                obstacle[name]['expected_update_rate'] = 0.0
+        lidar_topic = scan_topic or ('/scan' if sim else '')
+        if lidar_topic:
+            obstacle['lidar']['topic'] = lidar_topic
 
     manager = params[MANAGER]['ros__parameters']
     if planner:
@@ -298,9 +313,11 @@ def _launch_setup(context):
         return [LogInfo(msg=f'[nav2_local] cannot write the patched params file {patched}: {ex}; '
                             'Nav2 NOT started (set ROS_HOME to a writable directory)')]
 
-    obstacle = params['global_costmap']['global_costmap']['ros__parameters']['obstacle_layer']
-    wiring = ', '.join(f"{obstacle[n]['topic']} ({_role(obstacle[n])})"
-                       for n in obstacle['observation_sources'].split())
+    costmap = params['global_costmap']['global_costmap']['ros__parameters']
+    obstacle = costmap.get('obstacle_layer')
+    wiring = (', '.join(f"{obstacle[n]['topic']} ({_role(obstacle[n])})"
+                        for n in obstacle['observation_sources'].split())
+              if obstacle else 'none (sources:=none: boundary map only, obstacles are not seen)')
     actions = [LogInfo(msg=f'[nav2_local] map {map_yaml}; scans: {wiring}; params {patched}')]
     if sim and sources == 'fused':
         actions.append(LogInfo(msg=('[nav2_local] sources:=fused with sim:=true: run my_bringup '
@@ -378,10 +395,12 @@ def generate_launch_description():
                         'empty = share/autonomy/maps/boundary.yaml '
                         '(required when the autonomy package is not built)'),
         DeclareLaunchArgument(
-            'sources', default_value='auto', choices=['auto', 'fused', 'separate', 'lidar'],
+            'sources', default_value='auto',
+            choices=['auto', 'fused', 'separate', 'lidar', 'none'],
             description='obstacle_layer inputs: fused (/scan_fused marks, lidar + camera clear), '
-                        'separate (lidar + camera mark and clear), lidar (one LaserScan); '
-                        'auto = lidar with sim:=true, else fused'),
+                        'separate (lidar + camera mark and clear), lidar (one LaserScan), '
+                        'none (no obstacle_layer: boundary map only, for testing without '
+                        'obstacle avoidance); auto = lidar with sim:=true, else fused'),
         DeclareLaunchArgument(
             'scan_topic', default_value='',
             description='lidar LaserScan topic; empty = /scan_filtered (/scan with sim:=true)'),

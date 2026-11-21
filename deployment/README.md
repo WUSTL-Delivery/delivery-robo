@@ -28,7 +28,7 @@ start it:
 3. reads `deployment/robot_config.yaml`, logs a WARNING if `/dev/motor` or
    `/dev/rplidar` is missing or the udev rules behind them are not installed
    ([Motor-controller board](#motor-controller-board-devmotor-udev-symlink)), and launches
-   `ros2 launch my_bringup master_launch.py mode:=<mode> sim:=<sim> nav2:=<nav2> lidar:=<lidar> realsense:=<realsense> obstacle_guard:=<obstacle_guard>`.
+   `ros2 launch my_bringup master_launch.py mode:=<mode> sim:=<sim> nav2:=<nav2> nav2_sources:=<nav2_sources> lidar:=<lidar> realsense:=<realsense> obstacle_guard:=<obstacle_guard>`.
 
 So the normal deploy flow is: **merge to `main`, then reboot the robot** (or
 `sudo systemctl restart robot.service`). No hand-building on the Pi.
@@ -39,6 +39,7 @@ So the normal deploy flow is: **merge to `main`, then reboot the robot** (or
 mode: teleop        # teleop | autonomous | autonomy
 sim: false          # laptop testing only, see "Testing with the sim" below
 nav2: false         # mode: autonomy only: Nav2 local planning (true | false)
+nav2_sources: auto # with nav2: true: costmap scans (auto | fused | separate | lidar | none)
 lidar: true         # every mode except sim: RPLidar C1 driver + watchdog (true | false)
 realsense: true     # every mode except sim: Intel RealSense depth camera driver (true | false)
 obstacle_guard: true # mode: autonomy only (TDM-52): twist_mux lock while lidar+realsense are both silent
@@ -67,6 +68,15 @@ overrides both. Unknown/missing mode falls back to `teleop`.
   Needs the apt Nav2 packages (`deployment/install_deps.sh`). Missing or unknown values fall back
   to `false` (an unknown value logs a warning); `nav2: true` with another mode logs a warning and
   is ignored. See `ros2_ws/src/hardware_bringup/README.md`, "Nav2 local planning".
+
+- `nav2_sources` — which scans Nav2's costmap reads with `nav2: true` (master_launch.py
+  `nav2_sources:=`): `auto` (default; `fused` on the robot, `lidar` in the sim), `fused`,
+  `separate`, `lidar`, or `none`. **`none`** feeds Nav2 no lidar or depth-camera scans: the
+  costmap is the boundary map only, so the robot follows Nav2's turning-radius-feasible paths but
+  avoids no obstacles. Use it to test navigation before obstacle avoidance. It does not stop the
+  sensor drivers (`lidar`, `realsense`) and does not disable `obstacle_guard`, which still needs
+  one of the two publishing. Missing = `auto`; an unknown value logs a warning and uses `auto`.
+  See `ros2_ws/src/hardware_bringup/README.md`, "Running".
 
 - `lidar` — `false` skips the RPLidar C1 driver, its hot-plug watchdog and `/scan_filtered`
   (master_launch.py `lidar:=false`): no lidar plugged in, or `mode: autonomy` without Nav2/the

@@ -123,6 +123,21 @@ def test_scan_topic_override(tdm21_params):
     assert _costmap(patched)['obstacle_layer']['lidar']['topic'] == '/scan'
 
 
+@pytest.mark.parametrize('sim', [False, True])
+def test_no_sources_is_the_boundary_map_alone(tdm21_params, sim):
+    # sources:=none: navigation without obstacle avoidance. No obstacle_layer means no scan
+    # topic can make the costmap stale, and local_planner watches none.
+    patched = nav2_local.patch_params(tdm21_params, map_yaml=MAP, sources='none',
+                                      scan_topic='/scan', sim=sim)
+    costmap = _costmap(patched)
+    assert costmap['plugins'] == ['static_layer', 'inflation_layer']
+    assert 'obstacle_layer' not in costmap
+    assert nav2_local.scan_topics(patched) == []
+    assert 'scan_topics' not in nav2_local.local_planner_params(patched, sim=sim)
+    # the input tree keeps its obstacle layer
+    assert 'obstacle_layer' in _costmap(tdm21_params)['plugins']
+
+
 def test_standalone_costmap_fallback(tdm21_params):
     manager = nav2_local.patch_params(
         tdm21_params, map_yaml=MAP, sources='lidar', planner=False,

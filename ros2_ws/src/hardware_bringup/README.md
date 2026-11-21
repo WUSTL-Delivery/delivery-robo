@@ -182,6 +182,8 @@ file for its arguments. local_planner has no section there: it runs on its own d
 ```sh
 # on the robot: the whole stack plus Nav2 (opt-in until the Pi's CPU budget is measured)
 ros2 launch my_bringup master_launch.py mode:=autonomy nav2:=true [nav2_sources:=separate]
+# ... with Nav2's paths but no lidar/camera input to it: navigation without obstacle avoidance
+ros2 launch my_bringup master_launch.py mode:=autonomy nav2:=true nav2_sources:=none
 
 # Nav2 alone, next to a running stack
 ros2 launch hardware_bringup nav2_local.launch.py                 # plan only: /nav/local_plan, nothing drives
@@ -206,6 +208,7 @@ ros2 launch hardware_bringup nav2_local.launch.py local_planner:=false   # costm
 | `fused` | `/scan_fused` | `/scan_filtered`, `/camera/scan` | Robot default. `/scan_fused` comes from `my_bringup scan_fusion`, which master_launch starts with `nav2_sources` `auto` or `fused` (`fixed_frame:=odom`). Run it yourself next to a bare `nav2_local.launch.py`. |
 | `separate` | `/scan_filtered`, `/camera/scan` | – | Robot, lidar and depth camera each mark and clear. |
 | `lidar` | `scan_topic` | – | One LaserScan. The sim (`/scan`) or a robot without the camera. |
+| `none` | – | – | No scans: `obstacle_layer` is removed from the costmap's plugins, which is the boundary map + inflation only. Nav2 still plans turning-radius-feasible paths along the walkways but never sees an obstacle. For testing navigation before obstacle avoidance. master_launch starts no scan_fusion; the sensor drivers still follow `lidar`/`realsense`, and on the robot `obstacle_guard` still blocks driving while both scans are silent unless it is switched off. |
 
 The launch file degrades instead of failing: if the Nav2 packages or the map are missing, it
 logs the reason and starts nothing; if `nav2_msgs` or `shared_types` is missing, it skips only
@@ -223,6 +226,7 @@ its rate (the launch sets the others to 0):
 | `fused` | `/scan_fused` (1.0 s) | scan_fusion publishes the other one alone (camera-only frames when the lidar is out, lidar-only when the camera is out): planning goes on | scan_fusion publishes nothing, the costmap goes stale, planning stops |
 | `separate` | none | the other one marks and clears alone | local_planner stops (below) |
 | `lidar` | the lidar (0.5 s) | – (this mode only uses the lidar) | the costmap goes stale |
+| `none` | none | – (no scans read) | – (planning goes on; only `obstacle_guard` reacts, on the robot) |
 
 local_planner gets every source topic as `scan_topics`. It logs each change in which of them
 are silent ("scan topics silent: /camera/scan never received; live: /scan_fused, /scan"), adds

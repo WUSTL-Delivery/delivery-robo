@@ -31,6 +31,9 @@ from launch_ros.actions import Node
 # e.g. in the Lyrical sim shell, where Nav2 runs from a separate Jazzy terminal instead
 # (hardware_bringup/README.md, "Nav2 local planning"). nav2 also sets the MPPI controller's
 # use_costmap, so pass nav2:=true there as well when the Jazzy terminal runs Nav2.
+# nav2_sources:=none keeps Nav2's planning (smooth Hybrid-A* paths on the boundary map) but feeds
+# it no lidar or depth-camera scans: no obstacle avoidance, for testing navigation alone. The
+# sensor drivers still follow lidar:= / realsense:= and obstacle_guard:= on their own.
 #
 # A missing obstacle sensor (TDM-52, the user's rule): with one of lidar / depth camera missing
 # the robot keeps planning and driving on the other; with both missing it stops driving
@@ -203,10 +206,11 @@ def generate_launch_description():
     nav2_sources_arg = DeclareLaunchArgument(
        'nav2_sources',
        default_value='auto',
-       choices=['auto', 'fused', 'separate', 'lidar'],
+       choices=['auto', 'fused', 'separate', 'lidar', 'none'],
        description='with nav2:=true: costmap scan inputs (nav2_local.launch.py sources:=); '
                    'auto = lidar (/scan) with sim:=true, else fused (/scan_fused; auto and '
-                   'fused start my_bringup scan_fusion)',
+                   'fused start my_bringup scan_fusion); none = no scans, the costmap is the '
+                   'boundary map only (navigation without obstacle avoidance)',
     )
     robot_id = LaunchConfiguration('robot_id')
     api_url = LaunchConfiguration('api_url')

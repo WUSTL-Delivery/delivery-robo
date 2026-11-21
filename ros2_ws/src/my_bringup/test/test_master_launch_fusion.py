@@ -58,6 +58,7 @@ def _fusion(mode, sim, nav2, sources):
     ('autonomy', 'false', 'true', 'fused', True),
     ('autonomy', 'false', 'true', 'separate', False),
     ('autonomy', 'false', 'true', 'lidar', False),
+    ('autonomy', 'false', 'true', 'none', False),    # no scans in the costmap
     ('autonomy', 'false', 'false', 'auto', False),   # no Nav2, no costmap
     ('autonomy', 'true', 'true', 'auto', False),     # auto = lidar in the sim
     ('autonomy', 'true', 'true', 'fused', True),
