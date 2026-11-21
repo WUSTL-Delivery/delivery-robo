@@ -47,16 +47,22 @@ planner_server:
     GridBased:
       plugin: "nav2_smac_planner::SmacPlannerHybrid"
       # Forward-only Dubins primitives: the MPPI follower can't drive cusps.
-      # Measured on the boundary map's 3 m corridors (TDM-22):
-      #  * a goal behind the robot gets a forward U-turn (it fits at radius
-      #    1.0, footprint >= 0.2 m from the walls), never a reversing move;
+      # Measured on the boundary map's 3 m corridors (TDM-22, at radius 1.0):
+      #  * a goal behind the robot got a forward U-turn (it fit at radius
+      #    1.0, footprint >= 0.2 m from the walls), never a reversing move. At
+      #    radius 1.6 a U-turn (3.2 m across) no longer fits a 3 m corridor: a
+      #    goal behind the robot needs a wider junction or comes back as no path;
       #  * no forward path at all -> ABORTED, NO_VALID_PATH (208), logged by
       #    planner_server as "no valid path found", within 0.25 s;
       #  * a goal too close for an S-curve (0.5 m off to the side and < ~1.3 m
       #    ahead, or 0.2 m and < ~0.9 m) comes back as a ~12 m loop, not a
       #    failure. local_planner must not replan inside ~2 m of its final goal.
       motion_model_for_search: "DUBIN"
-      minimum_turning_radius: 1.0     # m; real robot 0.89, sim 0.73, so the follower keeps margin
+      # m; >= the controller's tightest turn: wheelbase 0.387 / tan(max_steer_rad 0.266,
+      # hardware.yaml's TEMPORARY clamp) = 1.42 m, +12% so the follower keeps margin (the
+      # margin 1.0 had over the unclamped 0.89). Paths with tighter arcs make the MPPI
+      # turn late and stall off the path. Back to ~1.0 when the clamp goes (sim car 0.73).
+      minimum_turning_radius: 1.6
       angle_quantization_bins: 72     # 5 deg heading bins
       # Search + smoothing share this budget. local_planner replans every 0.5 s
       # with one request in flight, so a slower plan only skips replans.
@@ -104,7 +110,7 @@ planner_server:
       # TDM-34/40 sim runs), the median plan kept its footprint 0.068 m from the box
       # with smoothing and 0.122 m without, and ran 0.80 m off the centreline
       # abreast of the box instead of 0.87 m (the middle of the gap is 0.91 m). The
-      # raw path is radius-1.0 arcs and straights, which the MPPI follows as well.
+      # raw path is radius-1.6 arcs and straights, which the MPPI follows as well.
       # Planning time is unchanged (2-8 ms).
       smooth_path: false
       smoother:                       # unused while smooth_path is false

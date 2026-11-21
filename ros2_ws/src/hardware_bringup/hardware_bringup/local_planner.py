@@ -41,10 +41,11 @@ along the route because the boundary map is free only within 1.5 m of an OSM edg
 success ends the streak. ``/nav/cancel`` (``std_msgs/Empty``) sends an empty path and forgets
 the goal.
 
-Finishing (TDM-28). The planner only has forward Dubins moves with a 1.0 m turning radius, and
-TDM-22 measured what it does with a goal too close for an S-curve (0.5 m to the side and ~1 m
-ahead): it does not fail, it answers with an 11-13 m loop that circles back to the goal, which
-the follower would drive. Three things keep that from reaching the follower:
+Finishing (TDM-28). The planner only has forward Dubins moves (minimum turning radius in
+config/nav2_local.yaml; 1.0 m when measured), and TDM-22 measured what it does with a goal too
+close for an S-curve (0.5 m to the side and ~1 m ahead): it does not fail, it answers with an
+11-13 m loop that circles back to the goal, which the follower would drive. Three things keep
+that from reaching the follower:
 
 * Final approach: once the path last forwarded already ends at the final goal and the robot is
   within ``final_approach_distance`` of it, the node stops replanning (and drops any request

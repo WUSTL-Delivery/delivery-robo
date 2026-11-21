@@ -540,8 +540,8 @@ Every value here was guessed from code that contradicts itself; measure each one
   path tests. It is a guess, not a measurement: the parallel-steered front wheels drag and the robot
   runs wide at large angles on poor traction. The first guess, 0.314 (18°), still dragged; 15.2°
   still takes 90° path corners on paths 1.6 m wide or more. Only the controller has it; the joystick and the bridge keep `/**`'s
-  0.4108. Nav2 (`nav2: true`) still plans 1.0 m arcs, tighter than the clamp allows, so raise
-  `minimum_turning_radius` to 1.5 for a Nav2 run under the clamp. **TODO:** on the robot's real
+  0.4108. Nav2 (`nav2: true`) plans with `minimum_turning_radius: 1.6` in `config/nav2_local.yaml`
+  (1.42 m + 12%) for the clamp; lower it again (~1.0) when the clamp goes. **TODO:** on the robot's real
   surface, at 0.2 m/s, drive circles at 5°, 10°, … of steering (both ways, `ros2 topic pub` on
   `/cmd_vel_out` with `angular.z` = 0.2 · tan δ / 0.38735, the bridge started with `-p max_steer_rad:=0.41`), and from each
   circle's diameter D take the achieved angle atan(2 · 0.38735 / D). Set `max_steer_rad` where
