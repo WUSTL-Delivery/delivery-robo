@@ -13,7 +13,7 @@ ssh delivery@delivery.local     # mDNS; use the IP if .local doesn't resolve
 On the dev LAN the Pi has been at `192.168.1.59` (DHCP, so check the router if that fails).
 
 (Ask a team member for the password / current WiFi. The Pi joins WiFi via
-`wpa_supplicant.conf` in the home directory.)
+`/etc/wpa_supplicant/wpa_supplicant-wlan0.conf`; see "WiFi" below.)
 
 ## What runs at boot
 
@@ -247,7 +247,7 @@ Two things send it:
    `interval_s` (5 s) it POSTs a full status; network errors are logged
    (throttled to one warning / 30 s) and never crash the node.
    `state` is `booting` until the node has been up one interval and sees at
-   least one other ROS node, then it becomes the mode (`teleop`/`autonomous`).
+   least one other ROS node, then it becomes the mode (`teleop`/`autonomous`/`autonomy`).
 
 By hand:
 
@@ -264,7 +264,7 @@ ros2 launch my_bringup master_launch.py mode:=teleop robot_id:=robo-1 api_url:=h
   ```json
   {
     "id": "robo-1",
-    "state": "booting | teleop | autonomous",
+    "state": "booting | teleop | autonomous | autonomy",
     "mode": "teleop",
     "stage": "startup.sh | launching | ros",
     "hostname": "delivery",
@@ -356,8 +356,6 @@ Things the Pi needs that no script installs yet — verify when reimaging:
   nodes open them only as `/dev/motor` and `/dev/rplidar` (sections below), never a raw
   `/dev/ttyUSBn`. The u-blox GPS is `ttyACM0`.
 - user groups: `dialout` (serial), `i2c`
-- `rplidar_sdk` is checked out at `~/rplidar_sdk` (lidar not yet wired into
-  any launch)
 - stray copies exist in the home dir (`~/relivery-robo-old`, a loose
   `~/build`/`~/install`) — do not source those by accident
 
@@ -437,7 +435,6 @@ that talks to it opens only that:
 |---|---|---|---|
 | `joystick_control` `joystick_node` | teleop | `device` | `my_bringup/launch/master_launch.py`; the node's default is `/dev/motor` too |
 | `hardware_bringup` `arduino_bridge` | autonomy | `port` | `hardware_bringup/config/hardware.yaml`; `drive.launch.py port:=` overrides it |
-| `wheel_encoder` `wheel_encoder_node` | bench only (no launch file starts it) | `port` | the node's default |
 
 The rule matches vendor `1a86` with product `7523`, `7522` or `5523`. Those are
 all the WCH ids the kernel's `ch341` driver binds, and the `-port0` in the
@@ -501,7 +498,7 @@ and this code on the Pi:
 ## RealSense depth camera
 
 An Intel RealSense D4xx on a **USB 3** port. The driver is Intel's
-`realsense2_camera` from apt. `master_launch.py` starts it in both modes,
+`realsense2_camera` from apt. `master_launch.py` starts it in every mode except sim,
 with `my_bringup/depth_obstacles` next to it. `realsense:=false` turns both
 off. Params are in `ros2_ws/src/my_bringup/config/realsense.yaml`.
 
@@ -532,18 +529,10 @@ reconnects after an unplug (`reconnect_timeout`).
 
 ## Lidar -> costmap
 
-`ros2_ws/src/my_bringup/config/costmap_lidar.example.yaml` is an **example, not
-launched** Nav2 (Jazzy) params snippet for when costmap work starts (here or in
-delivery-autonomy's MPPI stack). It defines `local_costmap` (global frame
-`odom`) and `global_costmap` (global frame `map`), each with an
-`obstacle_layer` + `inflation_layer` fed by one observation source `scan`:
-`/scan_filtered` (LaserScan, `sensor_frame: lidar_link`), marking + clearing,
-`obstacle_max_range: 8.0`, `raytrace_max_range: 10.0`,
-`robot_base_frame: base_link`. The footprint is the sim chassis (0.8 x 0.4 m)
-until TDM-13 confirms the real one. No launch file loads it — copy the
-sections into the real Nav2 params file when wiring it up.
+The robot's Nav2 costmap is `hardware_bringup/config/nav2_local.yaml`; see
+`hardware_bringup/README.md`, "Nav2 local planning".
 
-What the robot publishes for Nav2 (both modes, from `master_launch.py`, while
+What the robot publishes for Nav2 (every mode except sim, from `master_launch.py`, while
 the C1 is plugged in; `lidar:=false` turns it off):
 
 - `/scan`: raw `sensor_msgs/LaserScan` from `sllidar_node`, ~10 Hz, frame `lidar_link`

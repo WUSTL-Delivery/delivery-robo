@@ -102,7 +102,7 @@ class Heartbeat(Node):
         if Joy is not None:
             self.create_subscription(Joy, '/joy', self._on_joy, 10)
         if Twist is not None:
-            self.create_subscription(Twist, '/cmd_vel', self._on_cmd_vel, 10)
+            self.create_subscription(Twist, '/cmd_vel_out', self._on_cmd_vel, 10)
 
         self.get_logger().info(
             f'heartbeat {self.robot_id} -> {self.api_url}/api/heartbeat every {self.interval}s')

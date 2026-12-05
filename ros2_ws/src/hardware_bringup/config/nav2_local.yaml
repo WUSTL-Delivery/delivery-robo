@@ -73,7 +73,7 @@ planner_server:
       terminal_checking_interval: 5000
       # If the exact goal pose can't be reached, return the best path ending
       # within this of it (search running out, not the loop case above).
-      tolerance: 0.25                 # m; = the follower's goal tolerance
+      tolerance: 0.25                 # m; Smac's own, not the follower's (hardware.yaml)
       allow_unknown: false            # off-map cells are unknown: never plan through them
       downsample_costmap: false       # plan at the costmap's 0.1 m
       downsampling_factor: 1

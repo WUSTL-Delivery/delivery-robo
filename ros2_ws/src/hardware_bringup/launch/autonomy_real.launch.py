@@ -91,10 +91,13 @@ def _nodes(context):
         datum_params = [hardware_yaml]
         if gps_in:
             datum_params.append({'gps_in_topic': gps_in})
+    # namespace='' on the nodes below files their inline dicts under the node's own name, so they
+    # beat hardware.yaml's section for that node (under /** that section would win)
     datum = Node(
         package='hardware_bringup',
         executable='gps_datum_tf',
         name='gps_datum_tf',
+        namespace='',
         output='screen',
         respawn=True,
         respawn_delay=3.0,
@@ -133,6 +136,7 @@ def _nodes(context):
         package='autonomy',
         executable='controller',
         name='controller_server',
+        namespace='',
         output='screen',
         respawn=True,
         respawn_delay=3.0,

@@ -32,6 +32,9 @@ def _bridge(context):
         package='hardware_bringup',
         executable='arduino_bridge',
         name='arduino_bridge',
+        # namespace='' files the dict under the node's own name, so it beats hardware.yaml's
+        # arduino_bridge section (under /** that section would win)
+        namespace='',
         output='screen',
         respawn=True,
         respawn_delay=3.0,

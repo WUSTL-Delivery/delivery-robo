@@ -120,28 +120,35 @@ def test_controller_remapped_to_twist_mux_only_on_the_robot(tmp_path):
     assert _remappings(sim, context) == []
 
 
-def _effective(params, node):
+def _effective(params, node, named=False):
     """
     Return the parameter values `node` ends up with from the evaluated parameter list.
 
-    Each file's /** section, then its section for the node (later wins, as in rcl), then each
-    inline dict.
+    As rcl merges them: a section name's values merge across entries (later wins), and sections
+    apply in the order their names first appear. launch_ros files an inline dict under the
+    node's name only when the Node has a namespace (`named`), otherwise under /**, where a
+    file's own section for the node, listed after /**, beats it.
     """
-    values = {}
+    sections = {}
     for entry in params:
         if isinstance(entry, dict):
-            values.update(entry)
-            continue
-        with open(entry) as f:
-            sections = yaml.safe_load(f)
-        for name in ('/**', node):
-            values.update(sections.get(name, {}).get('ros__parameters', {}))
+            entry = {node if named else '/**': {'ros__parameters': entry}}
+        else:
+            with open(entry) as f:
+                entry = yaml.safe_load(f)
+        for name, body in entry.items():
+            name = name if name == '/**' else name.lstrip('/')
+            sections.setdefault(name, {}).update(body.get('ros__parameters', {}))
+    values = {}
+    for name, section in sections.items():
+        if name in ('/**', node):
+            values.update(section)
     return values
 
 
 def test_robot_controller_models_the_robot_the_bridge_drives(tmp_path):
-    _, params, _ = _controller(tmp_path, 'false', 'true')
-    controller = _effective(params, 'controller_server')
+    node, params, _ = _controller(tmp_path, 'false', 'true')
+    controller = _effective(params, 'controller_server', node._Node__node_namespace is not None)
     bridge = _effective([pathlib.Path(HARDWARE_YAML)], 'arduino_bridge')
     # The controller converts its steering angle to a yaw rate with wheelbase and clips it at
     # max_steer_rad; the bridge converts back with the same wheelbase and clips with its own. The
@@ -155,8 +162,8 @@ def test_robot_controller_models_the_robot_the_bridge_drives(tmp_path):
 
 @pytest.mark.parametrize('nav2', ['false', 'true'])
 def test_sim_controller_models_the_gazebo_car(tmp_path, nav2):
-    _, params, _ = _controller(tmp_path, 'true', nav2)
-    controller = _effective(params, 'controller_server')
+    node, params, _ = _controller(tmp_path, 'true', nav2)
+    controller = _effective(params, 'controller_server', node._Node__node_namespace is not None)
     assert {name: controller[name] for name in VEHICLE_DEFAULTS} == VEHICLE_DEFAULTS
     assert autonomy_real.SIM_VEHICLE == VEHICLE_DEFAULTS
 

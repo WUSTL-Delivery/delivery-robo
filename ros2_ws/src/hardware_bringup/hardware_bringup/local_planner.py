@@ -61,13 +61,13 @@ that from reaching the follower:
   directions, and a zero-length segment has none.
 
 Stopping (TDM-44). The node sends the stop (an empty path) itself and forgets the goal; it does
-not leave the end to the follower. The follower ends a path only within 0.25 m *and* 8.6 deg of
-its end in the same tick, and after a miss its MPPI (no along-track cost, never below 0.15 m/s)
-drives on along the final heading: that is how the robot overshot in the Oct 24 Pi test.
+not leave the end to the follower. The follower then ended a path only within 0.25 m *and*
+8.6 deg of its end in the same tick, and after a miss its MPPI (no along-track cost, never below
+0.15 m/s) drove on along the final heading: that is how the robot overshot in the Oct 24 Pi test.
 
 * Goal reached: the robot is within ``goal_tolerance`` of the route's end and the carrot is at
   it. Logged as "goal reached". So the robot now stops about ``goal_tolerance`` from the goal
-  (less its braking distance), where the follower alone would have gone on to 0.25 m.
+  (less its braking distance), where the follower alone goes on to its own goal tolerance.
 * Goal line crossed: the robot passed beside the goal further out than that and has crossed the
   goal line (through the route's end, perpendicular to the final heading) at most
   ``goal_line_distance`` to either side of the end. Logged as a warning with the miss distance.

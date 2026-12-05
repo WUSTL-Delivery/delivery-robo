@@ -21,7 +21,7 @@ override them at any moment, and one node owns the Arduino's serial port.
 | Node | What it does |
 |---|---|
 | `arduino_bridge` | Sole owner of the serial port. `/cmd_vel_out` → `m <pwm> <servo>`; polls `e` at 20 Hz → `/odom` (twist only), `/wheel_ticks` (raw motor-shaft angle, 0-360°) and `/wheel_angle` (cumulative wheel-axle angle); watchdog stops the motor 0.5 s after the last command; rejects NaN; publishes the command it really sent on `/cmd_vel_executed`. |
-| `joy_to_cmdvel` | Joy → Twist on `/cmd_vel_joy` while the enable button is held. Same stick mapping and servo range as `joystick_node`. No joystick present → zeros at top priority (robot held stopped). |
+| `joy_to_cmdvel` | Joy → Twist on `/cmd_vel_joy` while the enable button is held. Same stick mapping and servo range as `joystick_node`. No joystick present → nothing published, so the controller drives (`require_joystick: true` holds the robot stopped instead). |
 | `twist_mux` | Upstream package. Joystick beats controller; a source drops out 0.5 s after it stops publishing. It never publishes zeros itself, which is why the bridge has the watchdog. Lock `obstacle_sensors` (priority 50, on `/obstacle_sensors_lock`) blocks the controller and lets the joystick through. |
 | `obstacle_guard` | TDM-52. Locks `obstacle_sensors` while neither the lidar (`/scan_filtered`) nor the depth camera (`/camera/scan`) has published for 1 s, see [Missing obstacle sensors](#missing-obstacle-sensors). |
 | `gps_datum_tf` | Gates the GPS on `status` and finite values, converts best-effort → reliable QoS, forwards to the EKF once it subscribes, and publishes `map→odom` from the first forwarded fix (translation = UTM − planner origin, yaw = grid convergence ≈ +1.685°). |
@@ -560,5 +560,5 @@ Every value here was guessed from code that contradicts itself; measure each one
   curvature right.
 - **EKF tuning** assumed the sim's noiseless GPS (`R_gps` = 3 cm) and its 100 Hz IMU. Both are
   tangled constants; expect to retune after the first logs.
-- `require_joystick: true` means the robot will not move autonomously without a joystick
-  connected. That is deliberate.
+- `require_joystick` is `false`: autonomy drives without a joystick connected, so an unplugged
+  joystick no longer stops the robot. Set it to `true` to hold the robot stopped without one.

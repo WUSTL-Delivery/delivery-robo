@@ -6,8 +6,7 @@
 # raw /dev/ttyUSBn: the RPLidar C1 (a CP2102, 10c4:ea60 -> /dev/rplidar, see
 # 99-rplidar.rules) is also a /dev/ttyUSBn, and which of the two gets ttyUSB0
 # depends on plug order. Users: joystick_control joystick_node (`device`,
-# teleop), hardware_bringup arduino_bridge (`port`, autonomy), wheel_encoder
-# wheel_encoder_node (`port`, bench only).
+# teleop), hardware_bringup arduino_bridge (`port`, autonomy).
 #
 # Install: sudo deployment/udev/install_udev.sh   (see deployment/README.md)
 #

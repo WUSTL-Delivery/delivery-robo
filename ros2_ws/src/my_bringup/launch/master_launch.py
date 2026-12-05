@@ -256,7 +256,7 @@ def generate_launch_description():
     not_sim = IfCondition(PythonExpression(
        ["not ('", mode, "' == 'autonomy' and '", sim, "' == 'true')"]))
 
-    # --- heartbeat: both modes, reports status to robo-web ----------------
+    # --- heartbeat: every mode, reports status to robo-web ----------------
     # Guard: with --symlink-install this launch file is the *new* one even when
     # the build failed and the install is the *old* one. A Node whose executable
     # is missing aborts the whole launch, so only add it if it was built.
@@ -512,7 +512,7 @@ def generate_launch_description():
     # --- lidar self-hit filter: /scan -> /scan_filtered (TDM-16) -----------
     # Needs: sudo apt install ros-jazzy-laser-filters
     # Guarded so the launch still works where it isn't installed.
-    # Follows the lidar: both modes, off with lidar:=false.
+    # Follows the lidar: every mode except sim, off with lidar:=false.
     try:
         get_package_share_directory('laser_filters')
         lidar_nodes.append(Node(

@@ -1,8 +1,8 @@
 r"""
 Sole owner of the Arduino serial port: ``/cmd_vel_out`` in, ``/odom`` out.
 
-Why one node owns the port: ``joystick_node`` and ``wheel_encoder_node`` open the same
-board and cannot share it. In the ``autonomy`` mode this node is the only process that opens
+Why one node owns the port: ``joystick_node`` opens the same board in teleop, and two
+processes cannot share it. In the ``autonomy`` mode this node is the only process that opens
 it. The port is ``/dev/motor``, the board's udev symlink
 (``deployment/udev/99-motor.rules``), never a raw ``/dev/ttyUSBn``: the RPLidar C1 is one too
 and plug order decides which is ``ttyUSB0``. When it is missing the node says what to run.

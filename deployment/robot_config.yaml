@@ -1,4 +1,4 @@
-# Robot startup config, read by deployment/startup.sh on every boot.
+# Robot startup config, read on every start by deployment/startup.sh or docker/robot-entrypoint.sh.
 # Committed defaults. To override on one Pi without touching git, copy this
 # file to deployment/robot_config.local.yaml (gitignored) and edit that.
 
