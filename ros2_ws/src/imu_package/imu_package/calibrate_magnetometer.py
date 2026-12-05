@@ -1,4 +1,5 @@
-"""Calibrate the BNO08x magnetometer and save the result to the sensor's flash.
+"""
+Calibrate the BNO08x magnetometer and save the result to the sensor's flash.
 
 Stop imu_publisher first (only one program can use the I2C IMU), then run:
 
@@ -13,14 +14,14 @@ is saved so the sensor starts out calibrated on the next boot.
 import sys
 import time
 
-import board
-import busio
 from adafruit_bno08x import (
     BNO_REPORT_GAME_ROTATION_VECTOR,
     BNO_REPORT_MAGNETOMETER,
     REPORT_ACCURACY_STATUS,
 )
 from adafruit_bno08x.i2c import BNO08X_I2C
+import board
+import busio
 
 HOLD_SECONDS = 5.0   # how long accuracy must stay at High before saving
 TIMEOUT_SECONDS = 180.0

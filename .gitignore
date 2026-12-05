@@ -51,3 +51,14 @@ ament_cmake_core/environment_hooks/
 
 # docker compose per-machine settings (ROBOT_TAG)
 .env
+
+# Editor and tool state
+.claude/
+.history/
+*.code-workspace
+
+# KiCad per-user and temporary files
+*.kicad_prl
+fp-info-cache
+*-backups/
+*.lck
