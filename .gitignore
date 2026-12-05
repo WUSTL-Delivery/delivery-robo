@@ -45,4 +45,20 @@ docs/_build/
 ament_cmake_core/package.cmake
 ament_cmake_core/environment_hooks/
 
+
+# macOS
 .DS_Store
+
+# docker compose per-machine settings (ROBOT_TAG)
+.env
+
+# Editor and tool state
+.claude/
+.history/
+*.code-workspace
+
+# KiCad per-user and temporary files
+*.kicad_prl
+fp-info-cache
+*-backups/
+*.lck
